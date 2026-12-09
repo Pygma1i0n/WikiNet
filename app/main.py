@@ -1,0 +1,24 @@
+
+from fastapi import FastAPI
+
+from app.routers import (
+    articles,
+    auth,
+    comments,
+    ratings,
+    system,
+    tags,
+)
+
+app = FastAPI(
+    title="WikiNet REST API",
+    description="REST API для базы знаний WikiNet",
+    version="1.0.0",
+)
+
+app.include_router(system.router)
+app.include_router(auth.router)
+app.include_router(articles.router)
+app.include_router(comments.router)
+app.include_router(tags.router)
+app.include_router(ratings.router)
