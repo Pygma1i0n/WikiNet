@@ -6,6 +6,7 @@ from urllib.parse import urlparse
 
 import aio_pika
 from dotenv import load_dotenv
+from http import HTTPStatus
 from websockets.asyncio.server import serve
 
 load_dotenv()
@@ -114,7 +115,6 @@ async def handle_user_notification(
             notification,
             ensure_ascii=False
         )
-
         results = await asyncio.gather(
             *(client.send(message_text) for client in clients),
             return_exceptions=True
@@ -141,6 +141,8 @@ async def handle_user_notification(
             f"[Notification] Уведомление доставлено "
             f"пользователю {user_id}"
         )
+
+
 
 
 async def start_user_consumer(user_id: int):
@@ -264,26 +266,20 @@ async def handle_rabbit_event(
             f"[RabbitMQ] Получено событие: {event_type}"
         )
 
-        if event_type == "article.rated":
-
-            if payload.get("updated"):
-                text = (
-                    f"Оценка вашей статьи "
-                    f"«{payload['article_title']}» изменена на "
-                    f"{payload['rating']}/5"
-                )
-            else:
-                text = (
-                    f"Вашу статью "
-                    f"«{payload['article_title']}» оценили на "
-                    f"{payload['rating']}/5"
-                )
-
+        if event_type == "article.commented":
             notification = {
-                "type": "article_rated",
-                "message": text,
+                "type": "article_commented",
+                "message": f"К вашей статье «{payload['article_title']}» добавлен комментарий.",
                 "article_id": payload["article_id"],
-                "rating": payload["rating"]
+                "comment_id": payload["comment_id"],
+                "user_id": payload["user_id"],
+            }
+
+        elif event_type == "article.rejected":
+            notification = {
+                "type": "article_rejected",
+                "message": f"Ваша статья «{payload['article_title']}» отклонена.",
+                "article_id": payload["article_id"],
             }
 
         elif event_type == "article.published":
@@ -304,11 +300,15 @@ async def handle_rabbit_event(
             return
 
         user_id = int(payload["author_id"])
-
         await send_notification(
             user_id,
             notification
         )
+
+
+def health_check(connection, request):
+    if request.path == "/health":
+        return connection.respond(HTTPStatus.OK, "ok")
 
 
 async def main():
@@ -338,10 +338,10 @@ async def main():
         durable=True
     )
 
-    await event_queue.bind(
-        exchange,
-        routing_key="article.rated"
-    )
+    # При обновлении старая привязка могла сохраниться в томе RabbitMQ.
+    await event_queue.unbind(exchange, routing_key="article.rated")
+    await event_queue.bind(exchange, routing_key="article.commented")
+    await event_queue.bind(exchange, routing_key="article.rejected")
 
     await event_queue.bind(
         exchange,
@@ -359,7 +359,8 @@ async def main():
     async with serve(
         websocket_handler,
         WS_HOST,
-        WS_PORT
+        WS_PORT,
+        process_request=health_check
     ):
         print(
             f"[WebSocket] Сервер запущен: "

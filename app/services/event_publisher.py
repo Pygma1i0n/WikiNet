@@ -37,6 +37,8 @@ def publish_event(event_type: str, payload: dict) -> bool:
             "event_type": event_type,
             "payload": payload
         }
+        channel.confirm_delivery()
+        print("Событие обработано")
 
         channel.basic_publish(
             exchange=EXCHANGE_NAME,
@@ -49,6 +51,8 @@ def publish_event(event_type: str, payload: dict) -> bool:
         )
 
         print(f"[RabbitMQ] Опубликовано событие: {event_type}")
+
+
         return True
 
     except Exception as error:

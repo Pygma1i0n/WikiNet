@@ -36,11 +36,11 @@ def calculate_similarity(target, candidate):
     )
 
     target_text = (
-        target.description + " " + target.content
+        (target.description or "") + " " + (target.content or "")
     )
 
     candidate_text = (
-        candidate.description + " " + candidate.content
+        (candidate.description or "") + " " + (candidate.content or "")
     )
 
     content_score = jaccard_similarity(

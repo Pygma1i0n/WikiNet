@@ -1,7 +1,8 @@
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.database.models.tag import Tag
+from app.database.models.article_tag import ArticleTag
 
 
 def create_tag(db: Session, name: str) -> Tag:
@@ -42,11 +43,12 @@ def update_tag(
 
 
 def delete_tag(db: Session, tag_id: int) -> bool:
-    tag = db.get(Tag, tag_id)
+    tag = db.get(Tag, tag_id, with_for_update=True)
 
     if tag is None:
         return False
 
+    db.execute(delete(ArticleTag).where(ArticleTag.tag_id == tag_id))
     db.delete(tag)
     db.commit()
 

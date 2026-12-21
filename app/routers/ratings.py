@@ -2,13 +2,12 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.api.dependencies import get_db
+from app.database.models import User
+from app.api.dependencies import get_db, get_current_user, require_admin
 from app.api.schemas import RatingCreate, RatingOut, RatingUpdate
 from app.database.crud import article as article_crud
 from app.database.crud import rating as rating_crud
-from app.database.crud import user as user_crud
 
-from app.services.event_publisher import publish_event
 
 router = APIRouter(prefix="/ratings", tags=["ratings"])
 
@@ -23,41 +22,19 @@ def list_ratings(db: Session = Depends(get_db)):
 def create_rating(
     payload: RatingCreate,
     db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
 ):
-    if user_crud.get_user(db, payload.user_id) is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Пользователь не найден"
-        )
-
     article = article_crud.get_article(db, payload.article_id)
-
-    if article is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Статья не найдена"
-        )
+    if article is None or article.publication_status != "PUBLISHED":
+        raise HTTPException(404, "Опубликованная статья не найдена")
 
     try:
-        rating = rating_crud.create_rating(
+        return rating_crud.create_rating(
             db,
-            payload.user_id,
+            user.id,
             payload.article_id,
             payload.value,
         )
-
-        publish_event(
-            "article.rated",
-            {
-                "article_id": article.id,
-                "article_title": article.title,
-                "author_id": article.author_id,
-                "user_id": rating.user_id,
-                "rating": rating.value,
-            }
-        )
-
-        return rating
 
     except IntegrityError:
         db.rollback()
@@ -86,6 +63,7 @@ def update_rating(
     rating_id: int,
     payload: RatingUpdate,
     db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
 ):
     old_rating = rating_crud.get_rating(db, rating_id)
 
@@ -95,7 +73,8 @@ def update_rating(
             detail="Оценка не найдена"
         )
 
-    article = article_crud.get_article(db, old_rating.article_id)
+    if old_rating.user_id != user.id:
+        raise HTTPException(403, "Недостаточно прав")
 
     item = rating_crud.update_rating(
         db,
@@ -109,18 +88,6 @@ def update_rating(
             detail="Оценка не найдена"
         )
 
-    publish_event(
-        "article.rated",
-        {
-            "article_id": article.id,
-            "article_title": article.title,
-            "author_id": article.author_id,
-            "user_id": item.user_id,
-            "rating": item.value,
-            "updated": True,
-        }
-    )
-
     return item
 
 
@@ -128,8 +95,7 @@ def update_rating(
 def delete_rating(
     rating_id: int,
     db: Session = Depends(get_db),
+    user: User = Depends(require_admin),
 ):
     if not rating_crud.delete_rating(db, rating_id):
         raise HTTPException(status_code=404, detail="Оценка не найдена")
-
-    return None

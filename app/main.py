@@ -8,6 +8,8 @@ from app.routers import (
     ratings,
     system,
     tags,
+    users,
+    links,
 )
 
 app = FastAPI(
@@ -22,3 +24,6 @@ app.include_router(articles.router)
 app.include_router(comments.router)
 app.include_router(tags.router)
 app.include_router(ratings.router)
+
+app.include_router(users.router)
+app.include_router(links.router)

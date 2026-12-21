@@ -56,3 +56,9 @@ class Article(Base):
         onupdate=datetime.utcnow,
         nullable=False
     )
+
+    # У каждого расширения article_id одновременно служит PK и FK на articles.id.
+    character = relationship("Character", uselist=False, cascade="all, delete-orphan")
+    item = relationship("Item", uselist=False, cascade="all, delete-orphan")
+    location = relationship("Location", uselist=False, cascade="all, delete-orphan")
+    lore = relationship("LoreArticle", uselist=False, cascade="all, delete-orphan")

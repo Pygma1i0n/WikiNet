@@ -6,23 +6,13 @@ package wikin_et.recommendations;
 // Сервис поиска похожих статей
 service RecommendationService {
     rpc GetSimilarArticles (SimilarArticlesRequest)
-        returns (SimilarArticlesResponse);
+        returns (stream SimilarArticle);
 }
 
-// Данные одной статьи
-message ArticleData {
-    int32 id = 1;
-    string title = 2;
-    string type = 3;
-    string description = 4;
-    string content = 5;
-}
-
-// Запрос от FastAPI
+// API передаёт только параметры поиска.
 message SimilarArticlesRequest {
-    ArticleData target = 1;
-    repeated ArticleData candidates = 2;
-    int32 limit = 3;
+    int32 article_id = 1;
+    int32 limit = 2;
 }
 
 // Одна найденная похожая статья
@@ -31,9 +21,4 @@ message SimilarArticle {
     string title = 2;
     double similarity = 3;
     string reason = 4;
-}
-
-// Ответ gRPC-сервиса
-message SimilarArticlesResponse {
-    repeated SimilarArticle recommendations = 1;
 }

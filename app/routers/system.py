@@ -1,3 +1,4 @@
+import socket
 
 from fastapi import APIRouter
 
@@ -15,4 +16,4 @@ def root():
 
 @router.get("/health")
 def health():
-    return {"status": "ok"}
+    return {"status": "ok", "instance": socket.gethostname()}

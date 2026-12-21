@@ -2,6 +2,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database.models.article import Article
+from app.database.crud import catalog
 
 
 def create_article(
@@ -11,7 +12,8 @@ def create_article(
     author_id: int,
     description: str | None = None,
     content: str | None = None,
-    publication_status: str = "DRAFT"
+    publication_status: str = "DRAFT",
+    details: dict | None = None
 ) -> Article:
 
     article = Article(
@@ -23,8 +25,13 @@ def create_article(
         publication_status=publication_status
     )
 
-    db.add(article)
-    db.commit()
+    try:
+        db.add(article)
+        catalog.save_details(db, article, {article_type.lower(): details or {}})
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
     db.refresh(article)
 
     return article
@@ -76,7 +83,25 @@ def delete_article(db: Session, article_id: int) -> bool:
     if article is None:
         return False
 
-    db.delete(article)
-    db.commit()
+    catalog.remove_article(db, article)
 
     return True
+
+def get_recommendation_data(db: Session, article_id: int):
+    """gRPC сравнивает только опубликованные статьи, включая исходную."""
+    target = db.scalar(
+        select(Article).where(
+            Article.id == article_id,
+            Article.publication_status == "PUBLISHED",
+        )
+    )
+    if target is None:
+        return None, []
+
+    candidates = db.scalars(
+        select(Article).where(
+            Article.id != article_id,
+            Article.publication_status == "PUBLISHED",
+        ).order_by(Article.id)
+    ).all()
+    return target, candidates

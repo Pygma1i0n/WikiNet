@@ -3,7 +3,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.api.dependencies import get_db
+from app.database.models import User
+from app.api.dependencies import get_db, require_editor, require_admin
 from app.api.schemas import TagCreate, TagOut
 from app.database.crud import tag as tag_crud
 
@@ -19,6 +20,7 @@ def list_tags(db: Session = Depends(get_db)):
 def create_tag(
     payload: TagCreate,
     db: Session = Depends(get_db),
+    user: User = Depends(require_editor),
 ):
     try:
         return tag_crud.create_tag(db, payload.name)
@@ -48,8 +50,13 @@ def update_tag(
     tag_id: int,
     payload: TagCreate,
     db: Session = Depends(get_db),
+    user: User = Depends(require_admin),
 ):
-    item = tag_crud.update_tag(db, tag_id, payload.name)
+    try:
+        item = tag_crud.update_tag(db, tag_id, payload.name)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Имя тега уже занято")
 
     if item is None:
         raise HTTPException(status_code=404, detail="Тег не найден")
@@ -61,8 +68,14 @@ def update_tag(
 def delete_tag(
     tag_id: int,
     db: Session = Depends(get_db),
+    user: User = Depends(require_admin),
 ):
-    if not tag_crud.delete_tag(db, tag_id):
+    try:
+        deleted = tag_crud.delete_tag(db, tag_id)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Не удалось удалить тег из-за конфликта данных")
+    if not deleted:
         raise HTTPException(status_code=404, detail="Тег не найден")
 
     return None

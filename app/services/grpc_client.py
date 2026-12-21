@@ -1,81 +1,31 @@
-
 import os
 
 import grpc
 
-from app.grpc_service.proto import (
-    recommendations_pb2,
-    recommendations_pb2_grpc,
-)
+from app.grpc_service.proto import recommendations_pb2, recommendations_pb2_grpc
 
 
-def get_similar_articles(target, candidates, limit=5):
-
+async def get_similar_articles(article_id: int, limit: int = 5):
+    """Сначала передать заголовок исходной статьи, затем рекомендации по одной."""
     host = os.getenv("GRPC_HOST", "127.0.0.1")
     port = os.getenv("GRPC_PORT", "50051")
+    request = recommendations_pb2.SimilarArticlesRequest(article_id=article_id, limit=limit)
+    print(f"[FastAPI] GetSimilarArticles: id={article_id}, limit={limit}", flush=True)
 
-    address = f"{host}:{port}"
+    async with grpc.aio.insecure_channel(f"{host}:{port}") as channel:
+        stub = recommendations_pb2_grpc.RecommendationServiceStub(channel)
+        call = stub.GetSimilarArticles(request, timeout=30)
+        # Проверяем статус до отправки HTTP-заголовков, включая пустой поток.
+        item = await call.read()
+        metadata = await call.initial_metadata()
+        yield metadata["article-title-bin"].decode("utf-8")
 
-    print(
-        f"[FASTAPI] Подключение к gRPC: {address}"
-    )
-
-    with grpc.insecure_channel(address) as channel:
-
-        stub = (
-            recommendations_pb2_grpc
-            .RecommendationServiceStub(channel)
-        )
-
-        target_data = recommendations_pb2.ArticleData(
-            id=target.id,
-            title=target.title,
-            type=target.type,
-            description=target.description or "",
-            content=target.content or "",
-        )
-
-        candidate_data = [
-            recommendations_pb2.ArticleData(
-                id=article.id,
-                title=article.title,
-                type=article.type,
-                description=article.description or "",
-                content=article.content or "",
-            )
-            for article in candidates
-        ]
-
-        request = (
-            recommendations_pb2.SimilarArticlesRequest(
-                target=target_data,
-                candidates=candidate_data,
-                limit=limit,
-            )
-        )
-
-        print(
-            "[FASTAPI] Отправка запроса GetSimilarArticles"
-        )
-
-        response = (
-            stub.GetSimilarArticles(
-                request,
-                timeout=5
-            )
-        )
-
-        print(
-            "[FASTAPI] Получен ответ от gRPC. "
-            f"Результатов: {len(response.recommendations)}"
-        )
-
-        return [
-            {
+        while item is not grpc.aio.EOF:
+            print(f"[FastAPI] Получена статья: {item.title}", flush=True)
+            yield {
                 "article_id": item.article_id,
                 "title": item.title,
                 "similarity": round(item.similarity, 4),
                 "reason": item.reason,
             }
-            for item in response.recommendations
-        ]
+            item = await call.read()
