@@ -1,9 +1,10 @@
 *
-!requirements.txt
+!requirements-api.txt
+!requirements-grpc.txt
+!requirements-notification.txt
 !alembic.ini
 !alembic/
 !app/
 **/__pycache__/
 **/*.pyc
 **/.env
-!requirements-notification.txt

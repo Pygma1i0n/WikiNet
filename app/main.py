@@ -1,5 +1,6 @@
 
 from fastapi import FastAPI
+from app.web.routes import setup_web
 
 from app.routers import (
     articles,
@@ -27,3 +28,6 @@ app.include_router(ratings.router)
 
 app.include_router(users.router)
 app.include_router(links.router)
+
+# ЛР 6. Интерфейс работает в процессе API.
+setup_web(app)

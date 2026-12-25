@@ -39,14 +39,21 @@ basic = WikiBasic(auto_error=False)
 
 
 def optional_user(
+    request: Request,
     credentials: HTTPBasicCredentials | None = Depends(basic),
     db: Session = Depends(get_db),
 ) -> User | None:
-    if credentials is None:
-        return None
-    user = db.scalar(select(User).where(User.username == credentials.username))
-    if user is None or not verify_password(credentials.password, user.password_hash):
-        raise HTTPException(401, "Неверный логин или пароль", headers={"WWW-Authenticate": "Basic"})
+    # Только внутренний ASGI-вызов из Jinja-интерфейса. Это не HTTP-заголовок.
+    if "wiki_user_id" in request.scope:
+        user = db.get(User, request.scope["wiki_user_id"])
+        if user is None:
+            raise HTTPException(401, "Сеанс завершён")
+    else:
+        if credentials is None:
+            return None
+        user = db.scalar(select(User).where(User.username == credentials.username))
+        if user is None or not verify_password(credentials.password, user.password_hash):
+            raise HTTPException(401, "Неверный логин или пароль", headers={"WWW-Authenticate": "Basic"})
     if user.is_blocked:
         raise HTTPException(403, "Учётная запись заблокирована")
     return user

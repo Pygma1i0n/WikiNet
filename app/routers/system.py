@@ -1,12 +1,15 @@
 import socket
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
+from fastapi.responses import RedirectResponse
 
 router = APIRouter(tags=["system"])
 
 
 @router.get("/")
-def root():
+def root(request: Request):
+    if "text/html" in request.headers.get("accept", ""):
+        return RedirectResponse("/wiki/", status_code=303)
     return {
         "service": "WikiNet REST API",
         "docs": "/docs",

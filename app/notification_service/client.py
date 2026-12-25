@@ -6,7 +6,7 @@ from websockets.exceptions import ConnectionClosed, InvalidHandshake
 
 
 # Укажи ID автора статьи, для которого запускаешь демонстрацию.
-USER_ID = 7
+USER_ID = 6
 WS_URL = f"ws://127.0.0.1:8000/ws/{USER_ID}"
 
 

@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.api.dependencies import get_db
+from app.api.dependencies import get_db, get_current_user
 from app.api.schemas import (
     LoginRequest,
     LoginResponse,
@@ -70,3 +70,8 @@ def login(
         "message": "Аутентификация успешна.",
         "user": user,
     }
+
+
+@router.get("/me", response_model=UserOut)
+def me(user: User = Depends(get_current_user)):
+    return user
