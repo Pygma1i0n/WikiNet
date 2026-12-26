@@ -1,0 +1,10 @@
+<div class="rows">
+{% for r in rows %}
+  <a href="/wiki/articles/{{ r.id }}" class="entry">
+    <span class="tile">{{ icon(r.type|lower) }}</span>
+    <div><strong>{{ r.title }}</strong><small>{{ kinds.get(r.type|lower,r.type) }}{% if r.description %} · {{ r.description|truncate(100) }}{% endif %}</small></div>
+    {% if editor %}<span class="badge">{{ states[r.publication_status] }}</span>{% endif %}
+    <span class="arrow">→</span>
+  </a>
+{% else %}<p class="empty">{{ empty }}</p>{% endfor %}
+</div>

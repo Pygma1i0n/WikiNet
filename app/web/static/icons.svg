@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+<symbol id="book" viewBox="0 0 32 32"><path d="M2 7Q10 6 16 11Q22 6 30 7V26Q23 24 16 29Q9 24 2 26ZM16 11V29M6 3Q11 3 16 7Q21 3 26 3M6 13L12 15M6 18L12 20M26 13L20 15M26 18L20 20"/></symbol>
+<symbol id="bell" viewBox="0 0 24 24"><path d="M5 10a7 7 0 0 1 14 0c0 6 2 6 2 8H3c0-2 2-2 2-8M10 21q2 2 4 0M12 1V3"/></symbol>
+<symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></symbol>
+<symbol id="character" viewBox="0 0 32 32"><path d="M5 28l3-7 4-2M20 19l4 2 3 7M7 16Q6 5 16 3Q26 5 25 16L19 24V14L25 11M7 11L13 14V24L7 16M16 3V10M4 29H28"/></symbol>
+<symbol id="item" viewBox="0 0 32 32"><path d="M3 12L9 5H23L29 12L16 28ZM3 12H29M9 5L11 12L16 28L21 12L23 5M11 12L16 5L21 12"/></symbol>
+<symbol id="location" viewBox="0 0 32 32"><path d="M2 27L13 6L23 27ZM18 15L22 9L31 27H23M8 16L12 14L15 17L18 16"/><circle cx="25" cy="5" r="2"/></symbol>
+<symbol id="lore" viewBox="0 0 32 32"><path d="M4 28L23 9M9 23Q5 7 29 3L26 12L20 13L24 15Q20 24 9 23M15 28H28"/></symbol>
+</svg>

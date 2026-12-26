@@ -1,0 +1,25 @@
+<section id="discussion" class="box">
+<h2>Оценки</h2>
+{% if user %}
+<form method="post" action="{{ post }}" class="row">{{ action('rating', mine.id if mine else none) }}
+<select name="value" aria-label="Оценка">{% for n in range(5,0,-1) %}<option value="{{ n }}" {% if mine and n == mine.value %}selected{% endif %}>{{ n }} из 5</option>{% endfor %}</select>
+<button>{{ 'Изменить оценку' if mine else 'Оценить' }}</button>
+</form>
+{% endif %}
+<details><summary>Все оценки ({{ ratings|length }})</summary>
+{% for r in ratings %}<div class="row line">Пользователь № {{ r.user_id }} · {{ r.value }} / 5
+{% if admin %}<form method="post" action="{{ post }}">{{ action('delete-rating',r.id) }}<button class="link">Удалить</button></form>{% endif %}</div>{% endfor %}
+</details>
+<h2>Комментарии</h2>
+{% if user %}<form method="post" action="{{ post }}" class="stack">{{ action('comment') }}
+<textarea name="text" required rows="3" placeholder="Текст комментария"></textarea><div><button>Отправить</button></div></form>
+{% else %}<a href="/wiki/?account=login">Войдите, чтобы оценить статью или оставить комментарий</a>{% endif %}
+{% for c in comments %}
+<div class="line"><small>Пользователь № {{ c.user_id }} · {{ c.created_at[:10] }}</small><div class="prose">{{ c.text }}</div>
+{% if user and user.id == c.user_id %}<details><summary>Изменить</summary>
+<form method="post" action="{{ post }}" class="stack">{{ action('comment', c.id) }}<textarea name="text" required>{{ c.text }}</textarea><button>Сохранить</button></form>
+</details>{% endif %}
+{% if admin or (user and user.id == c.user_id) %}<form method="post" action="{{ post }}">{{ action('delete-comment', c.id) }}<button class="link">Удалить комментарий</button></form>{% endif %}
+</div>
+{% else %}<p><small>Пока нет комментариев</small></p>{% endfor %}
+</section>

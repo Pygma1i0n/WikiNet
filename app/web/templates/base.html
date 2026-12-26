@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{{ title }} · WikiNet</title>
+  <link rel="stylesheet" href="/wiki/static/wiki.css">
+  {% if user %}<script defer src="/wiki/static/notifications.js"></script>{% endif %}
+</head>
+<body>
+{% macro token() %}<input type="hidden" name="csrf" value="{{ csrf }}">{% endmacro %}
+{% macro icon(kind) %}<svg class="icon" aria-hidden="true"><use href="/wiki/static/icons.svg#{{ kind }}"/></svg>{% endmacro %}
+<header><div class="wrap bar">
+  <a class="brand" href="/wiki/">{{ icon('book') }}WikiNet</a>
+  <nav>
+    <a href="/wiki/" {% if request.url.path == '/wiki/' %}aria-current="page"{% endif %}>Главная</a>
+    <a href="/wiki/articles" {% if '/articles' in request.url.path %}aria-current="page"{% endif %}>Статьи</a>
+    {% if admin %}<a href="/wiki/admin" {% if request.url.path == '/wiki/admin' %}aria-current="page"{% endif %}>Управление</a>{% endif %}
+  </nav>
+  <div class="row account">
+    {% if user %}
+      <details class="bell" id="alerts" data-user="{{ user.id }}">
+        <summary aria-label="Уведомления">{{ icon('bell') }}<b id="count" hidden></b></summary>
+        <div class="popup"><strong>Уведомления</strong><small id="connection">Подключение…</small>
+          <div id="messages" aria-live="polite"></div></div>
+      </details>
+      <details class="profile"><summary>{{ user.username }} ▾</summary><div class="popup">
+        <strong>{{ user.username }}</strong><small>{{ roles[user.role] }} · № {{ user.id }}</small>
+        <form action="/wiki/account/logout" method="post">{{ token() }}<button>Выйти</button></form>
+      </div></details>
+    {% else %}
+      <a href="/wiki/?account=login">Войти</a>
+      <a class="btn" href="/wiki/?account=register">Регистрация</a>
+    {% endif %}
+  </div>
+</div></header>
+<main class="wrap">
+  {% if notice %}<p role="status" class="notice">{{ notice }}</p>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="wrap"><span>WikiNet</span><a href="/docs">Swagger UI ↗</a></footer>
+</body></html>

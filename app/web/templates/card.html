@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block content %}
+{% macro action(name, id=none) %}
+  {{ token() }}<input type="hidden" name="action" value="{{ name }}">
+  {% if id %}<input type="hidden" name="id" value="{{ id }}">{% endif %}
+{% endmacro %}
+{% set post = '/wiki/articles/' ~ a.id ~ '/action' %}
+<a href="/wiki/articles">← Все статьи</a>{% if admin %} · <a href="/wiki/admin">К проверке статей</a>{% endif %}
+<div class="columns">
+<div>
+<article class="box">
+  <div class="row"><span class="badge">{{ kinds.get(a.type|lower, a.type) }}</span>
+    <small>{{ states[a.publication_status] }} · Автор № {{ a.author_id }}</small></div>
+  <h1>{{ a.title }}</h1>
+  {% if a.description %}<p class="lead">{{ a.description }}</p>{% endif %}
+  {% if fields %}<dl class="pairs">{% for label,value in fields %}
+    <div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl>{% endif %}
+  <div class="prose">{{ a.content or '' }}</div>
+  {% if editor %}<div class="row actions">
+    {% if editable %}<a class="btn light" href="/wiki/articles/{{ a.id }}/edit">Редактировать</a>{% endif %}
+    {% if own or admin %}
+    <form class="row" method="post" action="{{ post }}">{{ action('status') }}
+      {% if 'PENDING' in transitions %}<button name="status" value="PENDING">На проверку</button>{% endif %}
+      {% if 'DRAFT' in transitions %}<button class="light" name="status" value="DRAFT">В черновики</button>{% endif %}
+      {% if admin and 'PUBLISHED' in transitions %}<button name="status" value="PUBLISHED">Опубликовать</button>
+      <button class="danger" name="status" value="REJECTED">Отклонить</button>{% endif %}
+    </form>
+    <details><summary>Удалить статью</summary>
+      <form method="post" action="{{ post }}">{{ action('delete') }}<p>Статья и её обсуждение будут удалены.</p>
+      <button class="danger">Подтвердить удаление</button></form>
+    </details>
+    {% endif %}
+  </div>{% endif %}
+</article>
+{% if published %}{% include 'discussion.html' %}{% endif %}
+</div>
+<aside>
+<section class="box"><h2>Теги</h2>
+  {% for t in a.tags %}<div class="row line"><a href="/wiki/articles?tag={{ t.id }}">#{{ t.name }}</a>
+  {% if admin %}<form method="post" action="{{ post }}">{{ action('detach', t.id) }}<button class="link">Отвязать</button></form>{% endif %}
+  </div>{% else %}<small>Нет тегов</small>{% endfor %}
+  {% if editor %}
+  {% if available %}<form class="row" method="post" action="{{ post }}">{{ action('attach') }}
+    <select name="id" aria-label="Тег">{% for t in available %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select>
+    <button class="light">Добавить</button></form>{% endif %}
+  <p><a href="/wiki/articles#tags">Управление тегами →</a></p>{% endif %}
+</section>
+<section class="box"><h2>Связи</h2>
+  {% for r in a.relations %}
+  <div class="line"><small>{{ '→' if r.source_article_id == a.id else '←' }} {{ r.relation_type }}</small>
+    <a href="/wiki/articles/{{ r.other }}">{{ titles.get(r.other, r.other) }}</a>
+    {% if admin %}<form method="post" action="{{ post }}">{{ action('unlink', r.id) }}<button class="link">Удалить связь</button></form>{% endif %}
+  </div>
+  {% else %}<small>Нет связанных статей</small>{% endfor %}
+  {% if editor and titles %}
+  <details><summary>Добавить связь</summary>
+    <form class="stack" method="post" action="{{ post }}">{{ action('link') }}
+      <select name="target" aria-label="Связанная статья">{% for key,name in titles.items() %}<option value="{{ key }}">{{ name }}</option>{% endfor %}</select>
+      <input name="label" placeholder="Тип связи" maxlength="50" required><button>Связать</button>
+    </form>
+  </details>{% endif %}
+</section>
+{% if published %}
+<section class="box"><h2>Похожие статьи</h2>
+  {% if unavailable %}<small>Сервис рекомендаций временно недоступен.</small>
+  {% else %}{% for r in similar %}<div class="line row"><a href="/wiki/articles/{{ r.article_id }}">{{ r.title }}</a><small>{{ r.similarity }}</small></div>
+  {% else %}<small>Совпадений пока нет</small>{% endfor %}{% endif %}
+  <form class="row"><input aria-label="Лимит" type="number" min="1" max="20" required name="limit" value="{{ limit }}"><button class="light">Показать</button></form>
+  <p><a href="/articles/{{ a.id }}/similar?limit={{ limit }}&amp;stream=true">Поток NDJSON ↗</a></p>
+</section>
+{% endif %}
+</aside>
+</div>
+{% endblock %}

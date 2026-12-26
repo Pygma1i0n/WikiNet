@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Управление</h1>
+<h2>На проверке</h2>
+{% set empty = 'Нет статей на проверке.' %}
+{% include 'rows.html' %}
+<h2>Пользователи</h2>
+<div class="rows">
+{% for u in users %}
+<div class="entry manage">
+  <div><strong>{{ u.username }}</strong><small>№ {{ u.id }} · {{ u.email }}{% if u.is_blocked %} · Заблокирован{% endif %}</small></div>
+  {% if u.id != user.id %}
+  <form class="row" method="post" action="/wiki/admin/{{ u.id }}">{{ token() }}
+    <select name="role" aria-label="Роль {{ u.username }}">{% for key, role in roles.items() %}
+      <option value="{{ key }}" {% if u.role == key %}selected{% endif %}>{{ role }}</option>{% endfor %}</select>
+    <button class="light">Сохранить</button>
+  </form>
+  <form method="post" action="/wiki/admin/{{ u.id }}">{{ token() }}
+    <button name="blocked" value="{{ 'false' if u.is_blocked else 'true' }}" class="danger">{{ 'Разблокировать' if u.is_blocked else 'Заблокировать' }}</button>
+  </form>
+  {% else %}<span class="badge">Ваш аккаунт</span>{% endif %}
+</div>
+{% endfor %}
+</div>
+{% endblock %}

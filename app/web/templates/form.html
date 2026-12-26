@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="narrow">
+<a href="/wiki/articles{% if aid %}/{{ aid }}{% endif %}">← Назад</a>
+<h1>{{ title }}</h1>
+{% if not editor %}<p>Для работы со статьями войдите как редактор или администратор.</p>
+{% else %}
+{% if not aid %}<div class="row tabs">{% for key,name in kinds.items() %}
+<a class="btn {{ 'light' if key != kind }}" href="/wiki/new?kind={{ key }}">{{ name }}</a>
+{% endfor %}</div>{% endif %}
+<form method="post" class="box stack" action="/wiki/{% if aid %}articles/{{ aid }}/edit{% else %}new{% endif %}">
+  {{ token() }}<input type="hidden" name="kind" value="{{ kind }}">
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <label>Название<input name="title" value="{{ values.title or '' }}" required maxlength="255"></label>
+  <label>Описание<input name="description" value="{{ values.description or '' }}"></label>
+  <label>Текст статьи<textarea rows="7" name="content">{{ values.content or '' }}</textarea></label>
+  <div class="pairs">{% for key,label in fields.items() %}
+  <label>{{ label }}
+    {% if key == 'parent_location_id' %}<select name="{{ key }}"><option value="">Без родительской локации</option>
+    {% for loc in places %}<option value="{{ loc.id }}" {% if values.get(key)|string == loc.id|string %}selected{% endif %}>{{ loc.title }}</option>{% endfor %}</select>
+    {% else %}<input name="{{ key }}" value="{{ values.get(key) or '' }}" {% if key in ['level','item_type'] %}required{% endif %}>{% endif %}
+  </label>{% endfor %}</div>
+  <div><button>{{ 'Сохранить изменения' if aid else 'Создать черновик' }}</button></div>
+</form>
+{% endif %}</section>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="heading"><h1>Статьи</h1>{% if editor %}<a class="btn" href="/wiki/new">+ Новая статья</a>{% endif %}</div>
+<form class="filters row box" action="/wiki/articles">
+  <input name="search" type="search" aria-label="Поиск" placeholder="Поиск по тексту и названию" value="{{ search }}">
+  <select name="kind" aria-label="Тип"><option value="">Все типы</option>
+  {% for key, name in kinds.items() %}<option value="{{ key }}" {% if kind == key %}selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+  <select name="tag" aria-label="Тег"><option value="">Все теги</option>
+  {% for t in tags %}<option value="{{ t.id }}" {% if tag == t.id|string %}selected{% endif %}>{{ t.name }}</option>{% endfor %}</select>
+  <button>Найти</button><a href="/wiki/articles">Сбросить</a>
+</form>
+{% set empty = 'Статьи не найдены.' %}
+{% include 'rows.html' %}
+{% if editor %}
+<details class="box" id="tags" {% if notice and 'тегов' in notice %}open{% endif %}>
+<summary>Управление тегами</summary>
+<form method="post" action="/wiki/tags" class="row">{{ token() }}<input name="name" required maxlength="50" placeholder="Новый тег"><button>Создать тег</button></form>
+{% for t in tags %}
+{% if admin %}<form method="post" action="/wiki/tags" class="row">{{ token() }}<input type="hidden" name="id" value="{{ t.id }}">
+<input required maxlength="50" name="name" value="{{ t.name }}"><button class="light">Переименовать</button>
+<button class="danger" name="action" value="delete">Удалить тег</button></form>
+{% else %}<span class="badge">{{ t.name }}</span>{% endif %}
+{% endfor %}
+</details>
+{% endif %}
+{% endblock %}
